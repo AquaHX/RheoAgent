@@ -21,32 +21,36 @@ non-Newtonian materials. Two policies with the same sensing are compared: one is
     <th>Honey</th>
   </tr>
   <tr>
-    <th>Robot</th>
-    <td><img src="docs/media/pour_water_real.gif" width="200"/></td>
-    <td><img src="docs/media/pour_honey_real.gif" width="200"/></td>
-    <td><img src="docs/media/transport_water_real.gif" width="200"/></td>
-    <td><img src="docs/media/transport_honey_real.gif" width="200"/></td>
+    <th>Material-agnostic<br/>policy (M6)<br/><sub>no description</sub></th>
+    <td><img src="docs/media/pour_water_agnostic.gif" width="200"/><br/>96%</td>
+    <td><img src="docs/media/pour_honey_agnostic.gif" width="200"/><br/><b>32%</b></td>
+    <td><img src="docs/media/transport_water_agnostic.gif" width="200"/><br/><b>78%</b></td>
+    <td><img src="docs/media/transport_honey_agnostic.gif" width="200"/><br/>100%</td>
   </tr>
   <tr>
-    <th>Simulation</th>
-    <td><img src="docs/media/pour_water_sim.gif" width="200"/></td>
-    <td><img src="docs/media/pour_honey_sim.gif" width="200"/></td>
-    <td><img src="docs/media/transport_water_sim.gif" width="200"/></td>
-    <td><img src="docs/media/transport_honey_sim.gif" width="200"/></td>
-  </tr>
-  <tr>
-    <th>Without / with</th>
-    <td align="center">96% / 97%</td>
-    <td align="center"><b>32% / 78%</b></td>
-    <td align="center"><b>78% / 95%</b></td>
-    <td align="center">100% / 100%</td>
+    <th>Full-description<br/>policy (M0)<br/><sub>measured description</sub></th>
+    <td><img src="docs/media/pour_water_full.gif" width="200"/><br/>97%</td>
+    <td><img src="docs/media/pour_honey_full.gif" width="200"/><br/>78%</td>
+    <td><img src="docs/media/transport_water_full.gif" width="200"/><br/>95%</td>
+    <td><img src="docs/media/transport_honey_full.gif" width="200"/><br/>100%</td>
   </tr>
 </table>
 
-All clips show the policy **without** the material description on the UR robot and in simulation at the measured
-description of the material. The bottom row is the mean quality on the robot (collected fraction for pouring,
-retained fraction for transporting) without and with the description. Omitting the description costs honey in
-pouring but not in transporting, and water in transporting but not in pouring.
+Each clip shows the UR robot (top) and the simulation of the same material at its measured description (bottom).
+The percentage under each clip is the mean quality of that policy on the robot: the collected fraction for pouring,
+the retained fraction for transporting. Omitting the description costs honey in pouring but not in transporting,
+and water in transporting but not in pouring.
+
+### Tolerance maps
+
+For each task, a tolerance map fitted to simulated paired evaluations labels every description (*K*, *τ<sub>y</sub>*,
+*n*, *ρ*, *λ*) as tolerant when both policies reach a 95% quality floor and the material-agnostic policy is within
+2 pp of the full-description policy. Projected onto consistency and yield stress, the two maps disagree over a fifth
+of the plane, and the published property ranges of 37 everyday materials (boxes and bars) fall on either side of the
+boundaries. The maps turn these ranges into a per-task decision: omit the description, calibrate, or first measure
+the properties that decide it (`analysis/`, Results 2.3).
+
+<p align="center"><img src="docs/media/tolerance_map.png" width="860"/></p>
 
 The simulator is a batched GPU material point method (MPM) written in Taichi, with a regularized Herschel–Bulkley
 material, Navier wall slip and a UR robot effector. Each task runs hundreds of materials in parallel lanes.
