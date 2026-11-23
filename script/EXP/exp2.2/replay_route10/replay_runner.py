@@ -26,7 +26,7 @@ def load(name, path):
     sys.modules[name] = mod; spec.loader.exec_module(mod); return mod
 
 
-base = load('formal_transport_collector', FORMAL / 'code/collect_data.py')
+base = load('formal_transport_collector', Path(__file__).resolve().parents[2] / 'exp2.1/transport_route10/collect_data.py')
 manifest = json.loads((FORMAL / 'manifest.json').read_text())
 panel = np.load(FORMAL / 'material_panel_reference.npz')['parameters']
 receivers = np.asarray(job['receivers'], dtype=np.int64)

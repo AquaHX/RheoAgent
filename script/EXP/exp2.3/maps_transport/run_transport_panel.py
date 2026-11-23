@@ -7,6 +7,14 @@ usage: run_transport_panel.py PANEL.npz OUTPUT_DIR SEED NUM_ENVS
 from pathlib import Path
 import importlib.util, sys, json, hashlib, time
 import numpy as np
+def _find(root, tail):
+    """Files under root ending in tail (a relative path); follows symbolic links, unlike Path.glob."""
+    import os
+    tail = Path(tail).parts
+    return sorted(Path(d) / tail[-1] for d, _, files in os.walk(root, followlinks=True)
+                  if tail[-1] in files and Path(d).parts[-(len(tail) - 1):] == tail[:-1])
+
+
 HERE = Path(__file__).resolve().parent
 FORMAL = (Path(__file__).resolve().parents[4]/'outputs/exp2.1/transport_route10_seeds42_43_45')
 panel_path, out, seed, num_envs = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
@@ -15,7 +23,7 @@ LOGS = Path(__file__).resolve().parents[4] / 'logs/rsl_rl'
 for item in models.values():
     path = Path(item['path'])
     if not path.is_file():   # 模型已移到 logs/rsl_rl/paper/...；按 <exp>/<run>/<file> 查找
-        hits = sorted(LOGS.glob('**/' + '/'.join(path.parts[-3:])))
+        hits = _find(LOGS, Path(*path.parts[-3:]))
         assert len(hits) == 1, f'{path}: {len(hits)} candidates'
         item['path'] = str(hits[0])
     assert hashlib.sha256(Path(item['path']).read_bytes()).hexdigest() == item['sha256']

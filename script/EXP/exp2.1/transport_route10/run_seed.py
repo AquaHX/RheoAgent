@@ -4,6 +4,14 @@ The process recorder is read-only; initial-state capture only reads/asserts stat
 from pathlib import Path
 import importlib.util,sys,json,hashlib,time,os,traceback
 import numpy as np
+def _find(root, tail):
+    """Files under root ending in tail (a relative path); follows symbolic links, unlike Path.glob."""
+    import os
+    tail = Path(tail).parts
+    return sorted(Path(d) / tail[-1] for d, _, files in os.walk(root, followlinks=True)
+                  if tail[-1] in files and Path(d).parts[-(len(tail) - 1):] == tail[:-1])
+
+
 R=Path(os.environ.get('RUN_DIR', str(Path(__file__).resolve().parents[4]/'outputs/exp2.1/transport_route10_seeds42_43_45')));P=Path(__file__).resolve().parents[4];seed=int(sys.argv[1]);folder=R/f'seed{seed}'
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 def load(name,path):
@@ -16,7 +24,7 @@ def relocate(path):
  # 模型已从 logs/rsl_rl/transporting/... 移到 logs/rsl_rl/paper/...；按 <exp>/<run>/<file> 在 logs/rsl_rl 下查找，哈希仍需一致
  path=Path(path)
  if path.is_file():return str(path)
- hits=sorted((P/'logs/rsl_rl').glob('**/'+'/'.join(path.parts[-3:])))
+ hits=_find(P/'logs/rsl_rl', Path(*path.parts[-3:]))
  if len(hits)!=1:raise FileNotFoundError(f'{path}: {len(hits)} candidates under logs/rsl_rl')
  return str(hits[0])
 for item in models.values():item['path']=relocate(item['path'])

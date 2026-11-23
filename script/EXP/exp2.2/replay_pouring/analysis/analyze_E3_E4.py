@@ -1,7 +1,7 @@
 """Pre-registered analysis of E3 (transport partner replay, M0) and E4 (fixed M0 motions), see experiments_prereg.json."""
 import numpy as np, csv, json
 from pathlib import Path
-O = (Path(__file__).resolve().parents[4]/'outputs/exp2.2/replay_fixed_motion_E0_E4'); U = (Path(__file__).resolve().parents[4]/'outputs/exp2.1/pouring_unified1792_5seed')
+O = (Path(__file__).resolve().parents[5]/'outputs/exp2.2/replay_fixed_motion_E0_E4'); U = (Path(__file__).resolve().parents[5]/'outputs/exp2.1/pouring_unified1792_5seed')
 NAMES = ['K', 'rho', 'ty', 'n', 'lam']; rng = np.random.default_rng(5)
 X = np.load(U / 'material_panel.npz')['parameters']
 def q_eval(path):  # arrival-window mean retention (%) by panel index
@@ -59,5 +59,6 @@ for lab in ['slow', 'fast', 'centre']:
 res['E4']['closed_loop_seed42'] = dict(M0_by_ty=[float(np.mean(c0[(X[:, 2] >= a) & (X[:, 2] < b)])) for a, b in zip([0, 40, 80, 120, 160], [40, 80, 120, 160, 201])],
                                          M6_by_ty=[float(np.mean(c6[(X[:, 2] >= a) & (X[:, 2] < b)])) for a, b in zip([0, 40, 80, 120, 160], [40, 80, 120, 160, 201])],
                                          M0_lowty_lowK=float(np.mean(c0[(X[:, 2] < 40) & (X[:, 0] < 10)])), M6_lowty_lowK=float(np.mean(c6[(X[:, 2] < 40) & (X[:, 0] < 10)])))
-json.dump(res, open(O / 'analysis/E3_E4_results.json', 'w'), indent=2)
+import os; OUT = Path(os.environ.get('RHEO_OUT', Path(__file__).resolve().parents[5] / 'outputs/analysis')); OUT.mkdir(parents=True, exist_ok=True)
+json.dump(res, open(OUT / 'E3_E4_results.json', 'w'), indent=2)
 print(json.dumps(res, indent=1)[:6000])

@@ -35,6 +35,7 @@ class KinematicBoundary:
         interior_offset=0.0,
         timestep=0.0,
         material_context=None,
+        weak_form_wall_force=False,
     ):
         self.mesh = mesh
         self.dx = dx
@@ -72,6 +73,13 @@ class KinematicBoundary:
         self.timestep = max(0.0, float(timestep))
         self.material_context = material_context
         self.has_material_context = material_context is not None
+        # Opt-in weak-form HB wall shear (mesh_sdf + hb_wall_traction only):
+        # the impulse tau*dx^2*N(phi/dx)*dt is spread with the quadratic
+        # B-spline of the wall distance (support 1.5 cells) and divided by
+        # the node mass. Off keeps the 0.75dx smoothstep traction of the
+        # paper runs.
+        self.weak_form_wall_force = bool(weak_form_wall_force)
+        self.wall_force_band = 1.5 * float(dx)
 
         if friction_model == "coulomb":
             self.friction_model = FRICTION_MODEL_COULOMB
@@ -396,13 +404,78 @@ class KinematicBoundary:
         return result
 
     @ti.func
+    def _wall_force_weight(self, phi):
+        """Quadratic B-spline of the signed node-to-wall distance in cells."""
+        x = ti.abs(phi) / ti.cast(self.dx, DTYPE_TI)
+        weight = ti.cast(0.0, DTYPE_TI)
+        if x < 0.5:
+            weight = 0.75 - x * x
+        elif x < 1.5:
+            weight = 0.5 * (1.5 - x) * (1.5 - x)
+        return weight
+
+    @ti.func
+    def _hb_mesh_wall_force(self, env_id, rel_v_t, rel_v_n, phi, node_mass):
+        """Apply the HB wall shear stress to one grid node as a boundary traction.
+
+        Used only when ``weak_form_wall_force`` is on. In MPM weak form a
+        traction t on the wall gives node i the impulse
+        t * dx^2 * N(phi_i / dx) * dt. The B-spline weights of the nodes
+        straddling a wall sum to one, so the total impulse is t * A * dt
+        wherever the wall falls between nodes and however full the cells are.
+        Dividing by the node's own mass keeps that momentum on the material.
+
+        The stress is the HB shear stress across the unresolved boundary
+        layer (control distance plus slip length). The normal velocity is
+        returned unchanged: the wall does not resist separation.
+        """
+        new_v_t = rel_v_t
+        new_v_n = rel_v_n
+        weight = self._wall_force_weight(phi)
+        if weight > 0.0:
+            rho, mu, yield_stress, flow_index = self._wall_material_props(env_id)
+            mass = node_mass
+            if mass <= 0.0:
+                # Callers without grid mass (tests, particle path) see a full cell.
+                mass = rho * ti.cast(self.dx ** 3, DTYPE_TI)
+            impulse_per_stress = (
+                ti.cast(self.timestep * self.dx * self.dx, DTYPE_TI)
+                * weight
+                / ti.max(mass, EPS)
+            )
+            slip = ti.cast(self.slip_length, DTYPE_TI)
+            if ti.static(self.has_material_context):
+                slip = self.material_context.slip_length_per_env[env_id]
+            control_distance = ti.max(
+                self._wall_shear_distance(ti.abs(phi), 0.5) + slip, EPS
+            )
+
+            speed = rel_v_t.norm()
+            if speed > EPS:
+                shear_stress = self._hb_wall_stress(
+                    speed / control_distance, mu, yield_stress, flow_index
+                )
+                new_speed = ti.max(speed - shear_stress * impulse_per_stress, 0.0)
+                new_v_t = rel_v_t * (new_speed / speed)
+        return new_v_t, new_v_n
+
+    @ti.func
     def _impose_mesh_sdf_x_v(
-        self, env_id, x, v, apply_wall_dynamics: ti.template()
+        self, env_id, x, v, apply_wall_dynamics: ti.template(), node_mass
     ):
         phi = self.mesh.sdf(env_id, x)
         x_new = x
         v_new = v
         traction_band = ti.cast(0.75 * self.dx, DTYPE_TI)
+        # Weak-form HB wall forces reach every node whose B-spline overlaps
+        # the wall; the legacy traction stays inside 0.75dx.
+        wall_band = traction_band
+        if ti.static(
+            self.weak_form_wall_force
+            and apply_wall_dynamics
+            and self.friction_model == FRICTION_MODEL_HB_WALL_TRACTION
+        ):
+            wall_band = ti.cast(self.wall_force_band, DTYPE_TI)
         inside_cavity = False
         inside_cavity_contact_region = False
         subgrid_active = False
@@ -427,7 +500,9 @@ class KinematicBoundary:
                 self.friction_model == FRICTION_MODEL_HB_WALL_TRACTION
                 and self.subgrid_diffusion_coefficient > 0.0
             ):
-                subgrid_active = phi >= traction_band and inside_cavity
+                # The subgrid closure starts where the wall force's support
+                # ends, so no node receives both wall terms.
+                subgrid_active = phi >= wall_band and inside_cavity
 
         fluid_side_normal_contact = (
             phi > 0.0
@@ -435,7 +510,7 @@ class KinematicBoundary:
             and inside_cavity_contact_region
         )
 
-        if phi < traction_band or subgrid_active:
+        if phi < wall_band or subgrid_active:
             normal_vec = self.mesh.normal(env_id, x)
             normal_norm = normal_vec.norm()
             if normal_norm > EPS:
@@ -474,7 +549,25 @@ class KinematicBoundary:
                     if ti.static(
                         self.friction_model == FRICTION_MODEL_HB_WALL_TRACTION
                     ):
-                        if ti.static(apply_wall_dynamics):
+                        if ti.static(
+                            apply_wall_dynamics and self.weak_form_wall_force
+                        ):
+                            separation = ti.max(rel_v_n_scalar, 0.0)
+                            wall_v_t, separation = self._hb_mesh_wall_force(
+                                env_id, rel_v_t, separation, phi, node_mass
+                            )
+                            rel_v_n = separation * normal_vec
+                            if ti.abs(phi) <= ti.cast(1.0e-6, DTYPE_TI):
+                                # A node on the real surface follows the Navier
+                                # condition exactly; b = 0 is strictly no-slip.
+                                rel_v_t = self._surface_slip_velocity(
+                                    env_id,
+                                    rel_v_t,
+                                    ti.cast(self.wall_control_distance, DTYPE_TI),
+                                )
+                            else:
+                                rel_v_t = wall_v_t
+                        elif ti.static(apply_wall_dynamics):
                             rel_v_t = self._hb_mesh_surface_velocity(
                                 env_id, rel_v_t, ti.abs(phi), traction_band
                             )
@@ -504,17 +597,25 @@ class KinematicBoundary:
                     if ti.static(
                         self.friction_model == FRICTION_MODEL_HB_WALL_TRACTION
                     ):
-                        if phi < traction_band:
-                            rel_v_t = self._hb_mesh_surface_velocity(
-                                env_id, rel_v_t, phi, traction_band
-                            )
+                        if phi < wall_band:
+                            if ti.static(self.weak_form_wall_force):
+                                separation = ti.max(rel_v_n_scalar, 0.0)
+                                rel_v_t, separation = self._hb_mesh_wall_force(
+                                    env_id, rel_v_t, separation, phi, node_mass
+                                )
+                                if rel_v_n_scalar > 0.0:
+                                    rel_v_n_scalar = separation
+                            else:
+                                rel_v_t = self._hb_mesh_surface_velocity(
+                                    env_id, rel_v_t, phi, traction_band
+                                )
                         elif subgrid_active:
                             rho, mu, yield_stress, flow_index = (
                                 self._wall_material_props(env_id)
                             )
                             ramp_x = ti.min(
                                 ti.max(
-                                    (phi - traction_band) / traction_band,
+                                    (phi - wall_band) / traction_band,
                                     0.0,
                                 ),
                                 1.0,
@@ -720,15 +821,22 @@ class KinematicBoundary:
     @ti.func
     def impose_x_v(self, env_id, x, v, apply_wall_dynamics: ti.template()):
         if ti.static(self.geometry == "mesh_sdf"):
+            # Without a grid node mass the weak-form wall force assumes a full cell.
             return self._impose_mesh_sdf_x_v(
-                env_id, x, v, apply_wall_dynamics
+                env_id, x, v, apply_wall_dynamics, ti.cast(-1.0, DTYPE_TI)
             )
         return self._impose_frustum_x_v(env_id, x, v, apply_wall_dynamics)
 
     @ti.func
-    def collide(self, env_id, pos_world, mat_v):
-        """Apply the moving frustum wall to grid velocity."""
-        _, v_new = self.impose_x_v(env_id, pos_world, mat_v, True)
+    def collide(self, env_id, pos_world, mat_v, node_mass):
+        """Apply the moving cup wall to the velocity of a grid node."""
+        v_new = mat_v
+        if ti.static(self.geometry == "mesh_sdf"):
+            _, v_new = self._impose_mesh_sdf_x_v(
+                env_id, pos_world, mat_v, True, node_mass
+            )
+        else:
+            _, v_new = self._impose_frustum_x_v(env_id, pos_world, mat_v, True)
         return v_new
 
     @ti.func

@@ -429,6 +429,7 @@ class RheoEnvBase(RheoVectorEnv):
         agent_cfg.params.kinematic_boundary_subgrid_diffusion_coefficient = getattr(actions_cfg, 'kinematic_boundary_subgrid_diffusion_coefficient', 0.1)
         agent_cfg.params.kinematic_boundary_contact_distance = getattr(actions_cfg, 'kinematic_boundary_contact_distance', 0.0)
         agent_cfg.params.kinematic_boundary_interior_offset = getattr(actions_cfg, 'kinematic_boundary_interior_offset', 0.0)
+        agent_cfg.params.kinematic_boundary_weak_form_wall_force = bool(getattr(actions_cfg, 'kinematic_boundary_weak_form_wall_force', False))
 
         init_pos = list(actions_cfg.init_pos)
         if getattr(actions_cfg, 'randomize_agent_pos', False):

@@ -1,7 +1,7 @@
 """Pre-registered analysis of E1 (pouring fixed nominal motion) and E2 (pouring partner replay), see experiments_prereg.json."""
 import numpy as np, csv, json, sys
 from pathlib import Path
-O = (Path(__file__).resolve().parents[4]/'outputs/exp2.2/replay_fixed_motion_E0_E4'); U = (Path(__file__).resolve().parents[4]/'outputs/exp2.1/pouring_unified1792_5seed')
+O = (Path(__file__).resolve().parents[5]/'outputs/exp2.2/replay_fixed_motion_E0_E4'); U = (Path(__file__).resolve().parents[5]/'outputs/exp2.1/pouring_unified1792_5seed')
 NAMES = ['K', 'rho', 'ty', 'n', 'lam']; rng = np.random.default_rng(9)
 mp = np.load(U / 'material_panel.npz'); X = mp['parameters']; rig = mp['source_row_in_group']; gid = mp['source_group_ids']
 order = np.lexsort((rig, gid))
@@ -52,7 +52,8 @@ for m in ['blind_all', 'oracle']:
         out[j] = dict(invalid=int(np.isnan(A).sum()), adaptation_value_pp=[float(np.nanmean(A)), float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5)), [float(np.nanmean(a)) for a in A]],
                       fixed_motion_sensitivity_pp=float(np.nanmean(Bn)))
     res['E2'][m] = out
-json.dump(res, open(O / 'analysis/E1_E2_results.json', 'w'), indent=2)
+import os; OUT = Path(os.environ.get('RHEO_OUT', Path(__file__).resolve().parents[5] / 'outputs/analysis')); OUT.mkdir(parents=True, exist_ok=True)
+json.dump(res, open(OUT / 'E1_E2_results.json', 'w'), indent=2)
 for m in ['blind_all', 'oracle']:
     r = res['E1'][m]; print(f'\nE1 fixed motion recorded by {m} (5 seeds; invalid per seed {r["invalid_counts"]}): abs total effect pp [CI]')
     for n in NAMES: print(f"   {n:4s} fixed {r['total_effect_fixed_pp'][n][0]:5.2f} [{r['total_effect_fixed_pp'][n][1]:.2f},{r['total_effect_fixed_pp'][n][2]:.2f}]   closed-loop {r['total_effect_closed_pp'][n][0]:5.2f} [{r['total_effect_closed_pp'][n][1]:.2f},{r['total_effect_closed_pp'][n][2]:.2f}]")

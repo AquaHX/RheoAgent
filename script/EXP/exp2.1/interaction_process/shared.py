@@ -3,6 +3,14 @@ from pathlib import Path
 import hashlib
 import json
 
+def _find(root, tail):
+    """Files under root ending in tail (a relative path); follows symbolic links, unlike Path.glob."""
+    import os
+    tail = Path(tail).parts
+    return sorted(Path(d) / tail[-1] for d, _, files in os.walk(root, followlinks=True)
+                  if tail[-1] in files and Path(d).parts[-(len(tail) - 1):] == tail[:-1])
+
+
 ROOT = Path(__file__).resolve().parents[4]
 MODELS = {
     'pouring': {
@@ -41,7 +49,7 @@ def resolve_models(task, manifest=None):
             if not path.is_absolute(): path = ROOT / path
             if not path.is_file():
                 # 模型已移到 logs/rsl_rl/paper/...：按 <exp>/<run>/<file> 查找，哈希仍需一致
-                hits = [p for p in (ROOT/'logs/rsl_rl').glob('**/' + '/'.join(path.parts[-3:])) if sha256(p) == item['sha256']]
+                hits = [p for p in _find(ROOT/'logs/rsl_rl', Path(*path.parts[-3:])) if sha256(p) == item['sha256']]
                 if len(hits) == 1: path = hits[0]
             if not path.is_file() or sha256(path) != item['sha256']:
                 raise ValueError(f'Manifest checkpoint missing or fingerprint differs: {path}')
@@ -50,7 +58,7 @@ def resolve_models(task, manifest=None):
     models={}
     for label,original in MODELS[task].items():
         relative=original.relative_to(ROOT/'logs/rsl_rl')
-        candidates=[original] if original.is_file() else list((ROOT/'logs/rsl_rl').glob('**/'+str(relative)))
+        candidates=[original] if original.is_file() else _find(ROOT/'logs/rsl_rl', relative)
         matches=[p for p in candidates if sha256(p)==EXPECTED_HASHES[task][label]]
         if len(matches)!=1:raise FileNotFoundError(f'Expected {task}/{label} checkpoint {original} with SHA {EXPECTED_HASHES[task][label]}; found {len(matches)} exact matches.')
         models[label]=matches[0]

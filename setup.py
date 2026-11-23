@@ -47,13 +47,6 @@ setup(
             "Pillow>=9.0.0",
         ],
     },
-    
-    entry_points={
-        "console_scripts": [
-            "rheo-keyboard=script.keyboard:main",
-        ],
-    },
-    
     classifiers=[
         "Development Status :: 4 - Beta",
         "Intended Audience :: Science/Research",

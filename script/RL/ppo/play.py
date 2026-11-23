@@ -121,6 +121,11 @@ def parse_args():
              "yield-stress droplets on fine grids; omitted keeps J free as in the paper runs",
     )
     parser.add_argument(
+        "--weak-form-wall-force", action="store_true",
+        help="Pouring: use the weak-form HB cup-wall shear (impulse spread by the quadratic B-spline "
+             "over 1.5dx and divided by node mass); omitted keeps the paper's 0.75dx wall traction",
+    )
+    parser.add_argument(
         "--mpm-damping-rate", type=float, default=None,
         help="Transport FLIP/PIC damping rate in 1/s; omitted keeps task default",
     )
@@ -530,6 +535,11 @@ def configure_env_cfg(cfg, args, env_info):
             raise ValueError("--mpm-particle-redistribution-iterations must be non-negative")
         cfg.mpm_particle_redistribution_iterations = redistribution
         print(f"[MPM] Particle redistribution iterations: {redistribution}")
+    if getattr(args, "weak_form_wall_force", False):
+        if env_info.internal_name != "pouring":
+            raise ValueError("--weak-form-wall-force requires Pouring-v0")
+        cfg.actions.kinematic_boundary_weak_form_wall_force = True
+        print("[MPM] Weak-form HB wall shear enabled (B-spline band 1.5dx)")
     j_bounds = getattr(args, "mpm_liquid_j_bounds", None)
     if j_bounds is not None:
         j_min, j_max = (float(v) for v in j_bounds)

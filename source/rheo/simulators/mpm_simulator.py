@@ -329,6 +329,9 @@ class MPMSimulator:
                     ),
                     timestep=self.dt,
                     material_context=self,
+                    weak_form_wall_force=bool(getattr(
+                        agent, 'kinematic_boundary_weak_form_wall_force', False
+                    )),
                 )
             else:
                 self.kinematic_boundary = None
@@ -1201,7 +1204,7 @@ class MPMSimulator:
 
                 if ti.static(self.has_kinematic_boundary):
                     v_prev = v_out
-                    v_out = self.kinematic_boundary.collide(env_id, self.domain_origin + I * self.dx, v_out)
+                    v_out = self.kinematic_boundary.collide(env_id, self.domain_origin + I * self.dx, v_out, node_mass)
                     self._add_boundary_impulse(env_id, IMPULSE_CUP_GRID, node_mass, v_out - v_prev)
 
                 v_prev = v_out
@@ -1253,7 +1256,7 @@ class MPMSimulator:
 
                     if ti.static(self.has_kinematic_boundary):
                         v_prev = v_out
-                        v_out = self.kinematic_boundary.collide(env_id, self.domain_origin + I * self.dx, v_out)
+                        v_out = self.kinematic_boundary.collide(env_id, self.domain_origin + I * self.dx, v_out, node_mass)
                         self._add_boundary_impulse(env_id, IMPULSE_CUP_GRID, node_mass, v_out - v_prev)
 
                     v_prev = v_out

@@ -167,6 +167,9 @@ class ActionsCfg:
     kinematic_boundary_contact_distance: float = 0.0
     # 杯内解析 collider 标定偏移：0.771 mm。
     kinematic_boundary_interior_offset: float = 0.00077102225
+    # 弱形式 HB 壁面剪切：冲量 τ·dx²·N(φ/dx)·dt 按二次 B 样条分到 1.5dx 带内节点并除以节点质量，
+    # 亚网格扩散相应从 1.5dx 开始。默认关闭（论文结果）；play.py --weak-form-wall-force 打开。
+    kinematic_boundary_weak_form_wall_force: bool = False
     
     # 执行器配置
     effector_type: str = "Rigid"
@@ -489,6 +492,7 @@ class PouringEnvCfg(RheoEnvCfg):
             kinematic_boundary_subgrid_diffusion_coefficient=self.actions.kinematic_boundary_subgrid_diffusion_coefficient,
             kinematic_boundary_contact_distance=self.actions.kinematic_boundary_contact_distance,
             kinematic_boundary_interior_offset=self.actions.kinematic_boundary_interior_offset,
+            kinematic_boundary_weak_form_wall_force=self.actions.kinematic_boundary_weak_form_wall_force,
             effectors=[EffectorCfg(
                 type=self.actions.effector_type,
                 init_pos=self.actions.init_pos,

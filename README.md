@@ -1,37 +1,231 @@
-# Interaction-dependent tolerance to omitting material descriptions
+# RheoAgent
 
-Code for the simulations, policy training, evaluations and analyses of the paper. The data, trained policies and
-simulation outputs are archived separately (see the data availability statement of the paper).
+**Interaction-dependent tolerance to omitting material descriptions in rheological manipulation**
+
+Code for the simulations, policy training, evaluations and analyses of the paper. A robot pours and transports
+non-Newtonian materials. Two policies with the same sensing are compared: one is given the material description
+(Herschel–Bulkley consistency *K*, yield stress *τ<sub>y</sub>*, flow index *n*, density *ρ* and wall-slip length
+*λ*), the other is not. Whether the description can be omitted depends on the interaction, not on the material alone.
+
+<div align="center">
+
+**Pouring without the description: materials across five decades of consistency**
+
+| *K* = 0.0016 Pa·s<sup>n</sup>: 100% | *K* = 0.15: 100% | *K* = 2.6: 100% | *K* = 61: 95% (100% with it) |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/media/pour_water_like.gif" width="190"/> | <img src="docs/media/pour_low_K.gif" width="190"/> | <img src="docs/media/pour_mid_K.gif" width="190"/> | <img src="docs/media/pour_high_K.gif" width="190"/> |
+
+**Transporting without the description (2× speed)**
+
+| *K* = 0.002, *τ<sub>y</sub>* = 11 Pa: 88.6% retained (97.6% with it) | *K* = 50, *τ<sub>y</sub>* = 13 Pa: 100% (99.9% with it) |
+|:---:|:---:|
+| <img src="docs/media/transport_weak.gif" width="330"/> | <img src="docs/media/transport_thick.gif" width="330"/> |
+
+</div>
+
+The simulator is a batched GPU material point method (MPM) written in Taichi, with a regularized Herschel–Bulkley
+material, Navier wall slip and a UR robot effector. Each task runs hundreds of materials in parallel lanes.
+
+## Contents
+
+| Path | Content |
+|---|---|
+| `source/rheo` | MPM simulator: Herschel–Bulkley material, wall slip, kinematic cup and bowl boundaries, effectors, sensors |
+| `source/rheo_env` | `Pouring-v0` and `Transport-v0` (gymnasium), PPO configuration, domain randomization |
+| `source/rheo_asset` | Meshes, signed distance fields and initial particle states of the two tasks |
+| `script/RL/ppo` | Policy training (`train.py`) and closed-loop evaluation (`play.py`) |
+| `script/EXP/exp2.1` | Results 2.1: paired evaluation of five controller pairs on 1,792 material conditions |
+| `script/EXP/exp2.2` | Results 2.2: fixed-motion and partner replays |
+| `script/EXP/exp2.3` | Results 2.3: simulated map panels, slip probe, simulations at the measured descriptions |
+| `analysis` | Results 2.3: tolerance maps, published ranges, calibration plans, physical-test judgments |
+| `link_data.sh` | Links the data package into the folders the scripts read |
 
 ## Install
 
+Linux with an NVIDIA GPU and CUDA 12.8.
+
 ```bash
-conda create -n rheo python=3.10 && conda activate rheo
+conda create -n rheo python=3.10 -y && conda activate rheo
 pip install -r requirements.txt
 pip install -e .
 ```
 
-## Layout
+## Data
 
-| Path | Content |
-|---|---|
-| `source/rheo` | Batched MPM simulator with the regularized Herschel-Bulkley material and wall slip, robot effectors, sensors |
-| `source/rheo_env` | `Pouring-v0` and `Transport-v0` environments (gymnasium) |
-| `script/RL/ppo` | Policy training (`train.py`) and closed-loop evaluation (`play.py`) |
-| `script/EXP/exp2.1` | Paired evaluation of the five controller pairs on the 1,792 material conditions (pouring: `interaction_process/run_expanded.py`; transporting: `transport_route10/run_seed.py`) |
-| `script/EXP/exp2.2` | Fixed-motion and partner replays (`replay_pouring/`, `replay_route10/`) |
-| `script/EXP/exp2.3` | Simulated panels of the tolerance maps (`maps_transport/`; pouring via `exp2.1/interaction_process/collect_dynamic_pouring.py --panel`), slip probe (`slip_probe/`), closed-loop simulations at the measured descriptions (`real_mstar/run_mstar_sims.py`) |
-| `analysis` | Tolerance maps, published ranges, calibration plans and physical-test judgments of Results 2.3 |
-
-## Examples
+The trained policies, simulation outputs, rheometry, physical-trial records and literature lookup are in the data
+package on Dryad (see the Data availability statement of the paper). Unpack `data_core.zip`, then:
 
 ```bash
-# train a full-description pouring policy (the material-agnostic policy adds --no_physics_obs all)
-python script/RL/ppo/train.py --env Pouring-v0 --num_envs 128 --headless --seed 42
-# evaluate a trained policy
-python script/RL/ppo/play.py --env Pouring-v0 --checkpoint <model_600.pt> --num_envs 1 --num_episodes 1 --headless
-# Results 2.3 analysis from the data package
-export RHEO_DATA=<data_core folder> RHEO_OUT=outputs
-python analysis/deploy_lookup.py && python analysis/deploy_plans_v2.py && python analysis/deploy_property_plans.py
+bash link_data.sh /path/to/data_core
+export RHEO_DATA=/path/to/data_core RHEO_OUT=$PWD/outputs/analysis
+```
+
+`link_data.sh` only creates symbolic links. The policies appear under `logs/rsl_rl/paper/`: `M0` (full
+description, called *oracle* in the code) and `M6` (description omitted, *blind_all*), each for training seeds 42–46.
+The scripts check the SHA-256 of every checkpoint before using it.
+
+## Quick start
+
+```bash
+CK=logs/rsl_rl/paper/pouring_grid64/exp9.18-pouring-M6-seed42/2026-09-18_16-22-17/model_600.pt
+
+# pour one material without its description
+python script/RL/ppo/play.py --env Pouring-v0 --checkpoint $CK --no_physics_obs all \
+  --num_envs 1 --num_episodes 1 --headless \
+  --mu 3.13 --rho 1200 --yield-stress 43.3 --flow-index 0.65 --slip-length 0.03
+
+# same material, weak-form cup-wall shear (see Simulator options)
+python script/RL/ppo/play.py --env Pouring-v0 --checkpoint $CK --no_physics_obs all \
+  --num_envs 1 --num_episodes 1 --headless \
+  --mu 3.13 --rho 1200 --yield-stress 43.3 --flow-index 0.65 --slip-length 0.03 --weak-form-wall-force
+```
+
+For a video, drop `--headless` and add `--show-robot --video mp4 --video_output pour.mp4` (with
+`PYOPENGL_PLATFORM=egl` on a machine without a display).
+
+`--mu` is *K* (Pa·s<sup>n</sup>), `--yield-stress` *τ<sub>y</sub>* (Pa), `--flow-index` *n*, `--rho` (kg/m³) and
+`--slip-length` *λ* (m). The training domain is *K* ∈ [10⁻³, 100], *ρ* ∈ [800, 1600], *τ<sub>y</sub>* ∈ [0, 200],
+*n* ∈ [0.25, 1.5] and *λ* ∈ [0, 0.1].
+
+## Reproducing the paper
+
+Three levels. Level 1 needs only a CPU and recomputes the numbers from the released simulation outputs. Level 2
+reruns the simulations. Level 3 retrains the policies.
+
+### 1. Numbers from the released outputs (CPU, minutes)
+
+```bash
+# Results 2.2: fixed-motion (E1, E3, E4) and partner (E2) replays
+python script/EXP/exp2.2/replay_pouring/analysis/analyze_E1_E2.py
+python script/EXP/exp2.2/replay_pouring/analysis/analyze_E3_E4.py
+
+# Results 2.3: published ranges of the lookup materials, calibration plans, single-property plans
+python analysis/deploy_lookup.py
+python analysis/deploy_plans_v2.py
+python analysis/deploy_property_plans.py
+python analysis/report_2_3_numbers.py
+
+# Results 2.3, robot: labels, plan outcomes and decision rules (Table 1)
 python analysis/real_results_mstar.py grid128_lambda bracket_lambda_0 mayonnaise_grid96
+```
+
+The outputs, written to `$RHEO_OUT`, equal these files of the data package:
+
+| Output | Data package |
+|---|---|
+| `E1_E2_results.json`, `E3_E4_results.json` | `03_results_2.1_2.2/replays_fixed_motion_E0_E4/analysis/` |
+| `plans.json`, `report_2_3_numbers.json` | `04_maps_2.3/frozen_maps_and_plans/` |
+| `judgments/real_results.json`, `judgments/numbers.json` | `05_robot_tests/judgments/` |
+
+The statistics of Results 2.1 (quality, omission cost, Sobol indices, regional summaries) are released in
+`03_results_2.1_2.2/*/analysis` and `03_results_2.1_2.2/transport_statistics`. Level 2 regenerates them.
+
+### 2. Simulations (GPU, hours)
+
+Parallel reductions in the fluid solver are not bitwise deterministic on the GPU. Pouring reruns reproduce the
+released qualities exactly; transporting reruns agree within the spread of repeated runs (about 0.6 pp).
+
+**Results 2.1, pouring.** Five controller pairs on the 1,792-condition Saltelli panel:
+
+```bash
+U=outputs/exp2.1/pouring_unified1792_5seed          # linked to the data package by link_data.sh
+for s in 42 43 44 45 46; do
+  python script/EXP/exp2.1/interaction_process/collect_dynamic_pouring.py \
+    --panel $U/material_panel.npz --model-manifest $U/model_seed$s.json \
+    --output-dir outputs/rerun/pouring/seed$s --num-envs 256 --seed 42 --no-scenes --snapshot-stride 1000
+done
+```
+
+With `--limit 8` the run stops after the first eight conditions. They match `analysis/paired_quality.csv` of the
+data package.
+
+**Results 2.1, transporting.** Route-10 pairs of seeds 42, 43 and 45, then the paired statistics:
+
+```bash
+export RUN_DIR=$PWD/outputs/rerun/transport && mkdir -p $RUN_DIR/seed{42,43,45}
+cp outputs/exp2.1/transport_route10_seeds42_43_45/{manifest.json,material_panel_reference.npz} $RUN_DIR/
+python script/EXP/exp2.1/transport_route10/launch.py     # run_seed.py for each pair, then postprocess.py
+```
+
+Seeds 44 and 46 run the same way from `03_results_2.1_2.2/transport_route10_pairs_seeds44_46`.
+
+**Results 2.2, replays.** Pouring (E0 rerun control, E1 nominal motion, E2 partner) and transporting (fidelity,
+partner, fixed motions):
+
+```bash
+bash script/EXP/exp2.2/replay_pouring/queue_pouring.sh
+python script/EXP/exp2.2/replay_route10/make_jobs.py
+python script/EXP/exp2.2/replay_route10/run_replay_queue.py
+```
+
+**Results 2.3, tolerance maps.** The simulated panels are in `04_maps_2.3/simulated_panels/panels`. Transporting
+panels use the seed-43 pair, pouring panels the seed-42 pair, both with 256 lanes:
+
+```bash
+P=$RHEO_DATA/04_maps_2.3/simulated_panels/panels
+python script/EXP/exp2.3/maps_transport/run_transport_panel.py $P/transport_cal_chunk0.npz outputs/rerun/maps/transport_cal_chunk0 42 256
+python script/EXP/exp2.1/interaction_process/collect_dynamic_pouring.py --panel $P/pouring_conf_chunk0.npz \
+  --model-manifest outputs/exp2.1/pouring_unified1792_5seed/model_seed42.json \
+  --output-dir outputs/rerun/maps/pouring_conf_chunk0 --num-envs 256 --seed 42 --no-scenes
+```
+
+The map stages (`develop`, `calibrate`, `freeze`, `confirm`) are in `analysis/deploy_maps_v2.py`. They read the
+simulated panels from the data package and write to `$RHEO_MAPS`. Each stage refuses to overwrite its own output,
+so the frozen predictions are hashed before they are compared with the confirmation simulations:
+
+```bash
+export RHEO_MAPS=$PWD/outputs/maps
+for stage in develop calibrate freeze confirm; do python analysis/deploy_maps_v2.py $stage --task transporting; done
+```
+
+**Results 2.3, slip probe and measured descriptions.** The constant-rate pouring probe on the 1/128-m grid, the fit
+of the slip length to the robot readouts, and closed-loop simulations of both policies at the measured description of
+each of the 11 tested materials (`source/rheo/calibrated_params.py`):
+
+```bash
+python script/EXP/exp2.3/slip_probe/run_probe_grid64.py --grid 128 --j-bounds 0.5 2
+python script/EXP/exp2.3/slip_probe/run_likelihood_all.py --grid 128
+python script/EXP/exp2.3/slip_probe/export_probe_summary.py --grid 128
+python script/EXP/exp2.3/real_mstar/run_mstar_sims.py --tag grid128_lambda             # 16 replicates per material
+python script/EXP/exp2.3/real_mstar/run_mstar_sims.py --tag bracket_lambda_0 --slip 0
+```
+
+### 3. Training (GPU)
+
+```bash
+for s in 42 43 44 45 46; do
+  python script/RL/ppo/train.py --env Pouring-v0   --headless --num_envs 128 --seed $s --max_iterations 600
+  python script/RL/ppo/train.py --env Pouring-v0   --headless --num_envs 128 --seed $s --max_iterations 600 --no_physics_obs all
+  python script/RL/ppo/train.py --env Transport-v0 --headless --num_envs 128 --seed $s --max_iterations 600
+  python script/RL/ppo/train.py --env Transport-v0 --headless --num_envs 128 --seed $s --max_iterations 600 --no_physics_obs all
+done
+```
+
+The paper uses `model_600.pt` of every run. The PPO settings are in `source/rheo_env/*/agents/rsl_rl_ppo_cfg.py`:
+clip 0.2, 5 epochs, 4 minibatches, learning rate 3×10⁻⁴, γ = 0.99, λ<sub>GAE</sub> = 0.95, entropy coefficient
+5×10⁻⁴, gradient-norm clip 0.5, and 400 steps per environment per update for pouring, 200 for transporting.
+Materials are drawn uniformly from the domain at every reset (uniform in log *K*). The training curves of the released
+policies are in `02_policies` of the data package.
+
+## Simulator options
+
+| Option | Effect |
+|---|---|
+| `--no_physics_obs all` | Hides the material description from the policy (the *M6* policies) |
+| `--weak-form-wall-force` | Pouring only. Herschel–Bulkley cup-wall shear in weak form: the impulse τ·dx²·N(φ/dx)·dt is spread over grid nodes within 1.5 dx by the quadratic B-spline and divided by the node mass, and subgrid diffusion starts at 1.5 dx. Off by default. The paper's results use the 0.75-dx wall traction, which the default reproduces bit for bit |
+| `--slip-length` | Navier wall-slip length *λ* (m); 0 means no slip |
+
+In scripts, the weak form is switched on with `kinematic_boundary_weak_form_wall_force = True` in the `actions`
+section of the pouring configuration.
+
+## Citation
+
+```bibtex
+@article{zhang2026rheoagent,
+  title  = {Interaction-dependent tolerance to omitting material descriptions in rheological manipulation},
+  author = {Zhang, Haixu and Zhang, Bo and Huang, Hongxue and Zhang, Danyang and Lin, Gengbiao and Lai, Wenqiang and
+            Zhang, Chi and Liu, Hangxin and Lam, Tin Lun and Huang, Hu and Chen, Xi and Gao, Yuan},
+  year   = {2026},
+  note   = {Under review}
+}
 ```

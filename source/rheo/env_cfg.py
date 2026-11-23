@@ -54,6 +54,8 @@ class AgentCfg:
     kinematic_boundary_subgrid_diffusion_coefficient: float = 0.1
     kinematic_boundary_contact_distance: float = 0.0
     kinematic_boundary_interior_offset: float = 0.0
+    # 弱形式 HB 壁面剪切（B 样条 1.5dx 分配、除以节点质量）；默认关闭，保持论文结果的 0.75dx 壁面牵引。
+    kinematic_boundary_weak_form_wall_force: bool = False
     effectors: List[EffectorCfg] = field(default_factory=list)
 
 

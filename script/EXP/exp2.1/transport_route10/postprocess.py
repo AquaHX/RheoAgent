@@ -75,7 +75,7 @@ for a in seeds:
   delta=(qualities[a]['oracle']-qualities[b]['oracle'])*100
   refdiff.append({'seed_a':a,'seed_b':b,'ordered_pair':True,'mean_signed_difference_pp':float(delta.mean()),'absolute_difference_gt2pp_pct':float((abs(delta)>2).mean()*100),'signed_difference_p95_pp':float(np.quantile(delta,.95))})
 table('M0_training_variation.csv',refdiff)
-for seed in seeds:
+for seed in seeds if (R/'code/plot_last2s_average_scatter.py').is_file() else []:  # optional plots; the plotting script is not part of this release
  subprocess.run([sys.executable,str(R/'code/plot_last2s_average_scatter.py'),'--input_dir',str(R/f'seed{seed}/evaluation'),'--output_dir',str(R/f'seed{seed}'),'--dpi','180'],check=True)
 agg={}
 for model in ['oracle','blind_all']:

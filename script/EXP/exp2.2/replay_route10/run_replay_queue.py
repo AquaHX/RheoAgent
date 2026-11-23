@@ -9,12 +9,13 @@ order = ['fidelity_closed_loop_oracle', 'fidelity_closed_loop_blind_all', 'fidel
          'partner_seed43', 'partner_seed42', 'partner_seed45', 'nominal_seed43', 'fixed_slow', 'fixed_central', 'fixed_fast']
 pending = [j for j in order if not (R / 'runs' / j / 'done.json').exists()]
 running = {}
+(R / 'logs').mkdir(parents=True, exist_ok=True)
 status = {}
 while pending or running:
     while pending and len(running) < 3:
         j = pending.pop(0)
         log = open(R / 'logs' / f'{j}.log', 'w')
-        running[j] = subprocess.Popen([sys.executable, '-u', str(R / 'code/replay_runner.py'), str(R / 'jobs' / f'{j}.json')],
+        running[j] = subprocess.Popen([sys.executable, '-u', str(Path(__file__).resolve().parent / 'replay_runner.py'), str(R / 'jobs' / f'{j}.json')],
                                       cwd=str(Path(__file__).resolve().parents[4]), stdout=log, stderr=subprocess.STDOUT)
         status[j] = 'running'
     for j, p in list(running.items()):

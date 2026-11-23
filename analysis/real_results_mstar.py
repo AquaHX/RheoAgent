@@ -1,5 +1,9 @@
 """Physical tests: labels, plan outcomes, decision rules and real-versus-simulated costs.
 
+Labels: by the omission cost alone (cost within 2 pp plus its 95% confidence half-width); the 95% floor is reported
+(below_floor) but not applied on the robot. Robustness check: the same label with the material left in the source cup
+added to the collected fraction of each policy (residue_check).
+
 Usage: python real_results_mstar.py grid128_lambda bracket_lambda_0 mayonnaise_grid96   (writes $RHEO_OUT/judgments/)
 """
 import csv
@@ -50,11 +54,11 @@ def label(a, f):
         half = float(stats.t.ppf(0.975, df) * se) if se > 0 else 0.0
         out.update(se_pp=float(se), half_width_pp=half)
     cost_ok = cost - MARGIN <= (half if half is not None else 0.0)
-    if f['mean'] < FLOOR:
-        out.update(label='reference below floor', omission_ok=bool(cost_ok))
-    elif a['mean'] < FLOOR:
-        out.update(label='not tolerant', omission_ok=False)
-    elif half is None:
+    # On the robot the pair is judged by the omission cost alone. Material adhering to the source cup, which the simulated
+    # wall (slip, no adhesion) does not contain, keeps the absolute quality of both policies in the same cup below the
+    # simulated floor for several materials, so the floor is reported (below_floor) but not used for the label.
+    out.update(below_floor=dict(agnostic=a['mean'] < FLOOR, full=f['mean'] < FLOOR))
+    if half is None:
         out.update(label=None, reason='too few trials', omission_ok=None)
     else:
         out.update(label='tolerant' if cost_ok else 'not tolerant', omission_ok=bool(cost_ok))
@@ -124,10 +128,16 @@ def main():
                 rf = [t['residue_pct'] for t in trials if (t['task'], t['material'], t['policy']) == (task, m, 'full') and t['residue_pct'] is not None]
                 r['residue'] = dict(agnostic=float(np.mean(ra)) if ra else None, full=float(np.mean(rf)) if rf else None,
                                     n_agnostic=len(ra), n_full=len(rf))   # trials whose source cup was weighed
+                r['_ra'], r['_rf'] = r['residue']['agnostic'], r['residue']['full']
             r.update(label(a, f))
             if r['sim'] is not None:
                 r['sim_cost_pp'] = r['sim']['full'] - r['sim']['agnostic']
             r['correct'] = None if r['omission_ok'] is None else ((final == 'omit') == r['omission_ok'])
+            if task == 'pouring':
+                ra_, rf_ = r.pop('_ra'), r.pop('_rf')
+                if ra_ is not None and rf_ is not None and r.get('half_width_pp') is not None:
+                    c2 = (f['mean'] + rf_) - (a['mean'] + ra_); ok2 = c2 - MARGIN <= r['half_width_pp']
+                    r['residue_check'] = dict(cost_pp=c2, omission_ok=bool(ok2), correct=(final == 'omit') == bool(ok2))
             res[f'{task}|{m}'] = r
     pairs = [k for k, r in res.items() if r['agnostic']['n'] and r['full']['n']]
     rules = {}
@@ -151,6 +161,10 @@ def main():
                    plans_correct=sum(res[k]['correct'] for k in decided),
                    by_task={t: dict(pairs=sum(k.startswith(t) for k in decided), correct=sum(res[k]['correct'] for k in decided if k.startswith(t)))
                             for t in ('pouring', 'transporting')},
+                   residue_check=dict(pairs=[k for k in pairs if 'residue_check' in res[k]],
+                                      changed=[k for k in pairs if 'residue_check' in res[k] and res[k]['residue_check']['correct'] != res[k]['correct']],
+                                      plans_correct=sum((res[k]['residue_check']['correct'] if 'residue_check' in res[k] else res[k]['correct']) for k in decided)),
+                   below_floor_full=[k for k in pairs if res[k].get('below_floor', {}).get('full')],
                    rules=rules, cost_agreement=agreement, transport_kinematics=kinematics(), sim_tags=tags)
     (OUT / 'real_results.json').write_text(json.dumps(dict(tested=[v[0] for v in MATERIALS.values()],
                                                            pairs=res, rules=rules, floor=FLOOR, margin=MARGIN), indent=1, ensure_ascii=False))

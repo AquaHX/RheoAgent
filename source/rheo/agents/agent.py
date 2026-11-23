@@ -24,6 +24,7 @@ class Agent:
         kinematic_boundary_subgrid_diffusion_coefficient=0.1,
         kinematic_boundary_contact_distance=0.0,
         kinematic_boundary_interior_offset=0.0,
+        kinematic_boundary_weak_form_wall_force=False,
     ):
         self.num_envs = num_envs
         self.collide_type = collide_type
@@ -35,6 +36,7 @@ class Agent:
         self.kinematic_boundary_subgrid_diffusion_coefficient = kinematic_boundary_subgrid_diffusion_coefficient
         self.kinematic_boundary_contact_distance = kinematic_boundary_contact_distance
         self.kinematic_boundary_interior_offset = kinematic_boundary_interior_offset
+        self.kinematic_boundary_weak_form_wall_force = bool(kinematic_boundary_weak_form_wall_force)
 
         self.effectors = []
         self.action_dims = [0]
