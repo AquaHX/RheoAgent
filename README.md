@@ -7,21 +7,46 @@ non-Newtonian materials. Two policies with the same sensing are compared: one is
 (Herschel–Bulkley consistency *K*, yield stress *τ<sub>y</sub>*, flow index *n*, density *ρ* and wall-slip length
 *λ*), the other is not. Whether the description can be omitted depends on the interaction, not on the material alone.
 
-<div align="center">
+<table align="center">
+  <tr>
+    <th></th>
+    <th colspan="2">Pouring (1.5× speed)</th>
+    <th colspan="2">Transporting (2.5× speed)</th>
+  </tr>
+  <tr>
+    <th></th>
+    <th>Water</th>
+    <th>Honey</th>
+    <th>Water</th>
+    <th>Honey</th>
+  </tr>
+  <tr>
+    <th>Robot</th>
+    <td><img src="docs/media/pour_water_real.gif" width="200"/></td>
+    <td><img src="docs/media/pour_honey_real.gif" width="200"/></td>
+    <td><img src="docs/media/transport_water_real.gif" width="200"/></td>
+    <td><img src="docs/media/transport_honey_real.gif" width="200"/></td>
+  </tr>
+  <tr>
+    <th>Simulation</th>
+    <td><img src="docs/media/pour_water_sim.gif" width="200"/></td>
+    <td><img src="docs/media/pour_honey_sim.gif" width="200"/></td>
+    <td><img src="docs/media/transport_water_sim.gif" width="200"/></td>
+    <td><img src="docs/media/transport_honey_sim.gif" width="200"/></td>
+  </tr>
+  <tr>
+    <th>Without / with</th>
+    <td align="center">96% / 97%</td>
+    <td align="center"><b>32% / 78%</b></td>
+    <td align="center"><b>78% / 95%</b></td>
+    <td align="center">100% / 100%</td>
+  </tr>
+</table>
 
-**Pouring without the description: materials across five decades of consistency**
-
-| *K* = 0.0016 Pa·s<sup>n</sup>: 100% | *K* = 0.15: 100% | *K* = 2.6: 100% | *K* = 61: 95% (100% with it) |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/media/pour_water_like.gif" width="190"/> | <img src="docs/media/pour_low_K.gif" width="190"/> | <img src="docs/media/pour_mid_K.gif" width="190"/> | <img src="docs/media/pour_high_K.gif" width="190"/> |
-
-**Transporting without the description (2× speed)**
-
-| *K* = 0.002, *τ<sub>y</sub>* = 11 Pa: 88.6% retained (97.6% with it) | *K* = 50, *τ<sub>y</sub>* = 13 Pa: 100% (99.9% with it) |
-|:---:|:---:|
-| <img src="docs/media/transport_weak.gif" width="330"/> | <img src="docs/media/transport_thick.gif" width="330"/> |
-
-</div>
+All clips show the policy **without** the material description on the UR robot and in simulation at the measured
+description of the material. The bottom row is the mean quality on the robot (collected fraction for pouring,
+retained fraction for transporting) without and with the description. Omitting the description costs honey in
+pouring but not in transporting, and water in transporting but not in pouring.
 
 The simulator is a batched GPU material point method (MPM) written in Taichi, with a regularized Herschel–Bulkley
 material, Navier wall slip and a UR robot effector. Each task runs hundreds of materials in parallel lanes.
