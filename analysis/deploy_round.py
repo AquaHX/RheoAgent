@@ -4,4 +4,4 @@ from paths import LOOKUP, OUT
 
 D = dm.OUT                                                                 # frozen maps (read)
 PLANS_OUT = OUT                                                            # plans written by this analysis
-LOOKUP_DECISIONS = LOOKUP / 'registration/lookup_decisions_20261113.json'  # published ranges of the 37 materials
+LOOKUP_DECISIONS = LOOKUP / 'registration/lookup_decisions_20261113.json'  # published ranges of the 36 materials

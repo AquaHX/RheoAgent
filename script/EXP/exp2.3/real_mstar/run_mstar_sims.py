@@ -28,7 +28,7 @@ from rheo.calibrated_params import MEASURED_MATERIALS, CALIBRATION_ID  # noqa: E
 KEYS = {'WATER': 'water', 'GLYCEROL_WATER_85': 'glycerol_water_85', 'HONEY': 'honey', 'GLUCOSE_SYRUP': 'glucose_syrup',
         'XANTHAN_0P1': 'xanthan_0p1', 'XANTHAN_0P5': 'xanthan_0p5', 'CARBOPOL_0P1': 'carbopol_0p1',
         'HAND_SANITIZER_GEL': 'hand_sanitizer_gel', 'KETCHUP': 'ketchup',
-        'MAYONNAISE': 'mayonnaise', 'WHEAT_STARCH_35': 'wheat_starch_35'}
+        'WHEAT_STARCH_35': 'wheat_starch_35'}
 EXCLUDED = ()
 KEYS = {s: k for s, k in KEYS.items() if s not in EXCLUDED}
 POUR_MANIFEST = ROOT / 'outputs/exp2.1/pouring_unified1792_5seed/model_seed42.json'

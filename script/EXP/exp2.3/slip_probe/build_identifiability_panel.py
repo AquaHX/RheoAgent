@@ -4,7 +4,7 @@
 For every tested material whose pouring plan measures the slip, 8 scrambled Sobol points (seed 20261019, 5 dimensions,
 the first four used) over its registered literature range of (K, rho, tau_y, n), each range clipped to the training
 domain, K log-uniform and the others uniform, crossed with 7 slip lengths 10^-4 ... 10^-1 m (half-decade steps).
-Reproduces the rows of the 2026-11-01 panel for honey and glucose syrup exactly; mayonnaise uses its 2026-11-05 range.
+Reproduces the rows of the 2026-11-01 panel for honey and glucose syrup exactly.
 
 Usage: python build_identifiability_panel.py --lookup <lookup_decisions.json> --materials Honey "Glucose syrup" ...
            --output outputs/exp2.3/probe_identifiability_grid128/probe_panel.npz

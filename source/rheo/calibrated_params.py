@@ -31,8 +31,6 @@ MEASURED_MATERIALS = {
         K=9.38197961979846, tau_y=0.0, n=0.29899724970405794, rho=997.2777777777777, slip_length=0.066, slip_interval=(0.02, 0.098)),
     "KETCHUP": dict(
         K=7.88460178662426, tau_y=20.233254973442744, n=0.5213767012023172, rho=1110.888888888889, slip_length=0.0, slip_interval=(0.0, 0.1)),
-    "MAYONNAISE": dict(
-        K=27.075211555354855, tau_y=7.383897383876054, n=0.3433369895128989, rho=849.5205550057727, slip_length=0.0, slip_interval=(0.0, 0.1)),
     "HAND_SANITIZER_GEL": dict(
         K=26.58527845756414, tau_y=36.62243411938522, n=0.3465686198555218, rho=969.0714285714286, slip_length=0.0, slip_interval=(0.0, 0.1)),
     "WHEAT_STARCH_35": dict(

@@ -37,11 +37,10 @@ FT_YIELD_STRESS = 32  # Finetune: 屈服应力主导
 FT_SHEAR_THIN = 33  # Finetune: 剪切变稀
 FT_SHEAR_THICK = 34  # Finetune: 剪切增稠
 GLYCEROL       = 35  # 甘油：高密度牛顿高黏液体
-MAYONNAISE     = 36  # 蛋黄酱：屈服应力主导、强剪切变稀
 SYRUP          = 37  # 浓糖浆：高黏度、近似牛顿流体
 FIXPOS_ORACLE_FAIL = 38  # 固定位置评估失败样本 194；slip_length=0.0140723391 m
 PEANUT_BUTTER  = 39  # 花生酱：屈服应力明显、强剪切变稀的 HB 等效预设
-# 论文实测材料（参数见 calibrated_params.MEASURED_MATERIALS；HONEY/KETCHUP/MAYONNAISE 沿用上面的 ID）
+# 论文实测材料（参数见 calibrated_params.MEASURED_MATERIALS；HONEY/KETCHUP 沿用上面的 ID）
 XANTHAN_0P5    = 40  # 0.5 wt% 黄原胶水溶液
 GLYCEROL_WATER_85 = 41  # 85 wt% 甘油水溶液
 GLUCOSE_SYRUP  = 42  # 葡萄糖浆
@@ -115,7 +114,6 @@ MAT_NAME = {
     FT_SHEAR_THIN : 'ft-shear-thin',
     FT_SHEAR_THICK : 'ft-shear-thick',
     GLYCEROL       : 'glycerol',
-    MAYONNAISE     : 'mayonnaise',
     SYRUP          : 'syrup',
     FIXPOS_ORACLE_FAIL : 'fixpos-oracle-fail',
     PEANUT_BUTTER  : 'peanut-butter',
@@ -159,7 +157,6 @@ MAT_CLASS = {
     FT_SHEAR_THIN : MAT_LIQUID,
     FT_SHEAR_THICK : MAT_LIQUID,
     GLYCEROL       : MAT_LIQUID,
-    MAYONNAISE     : MAT_LIQUID,
     SYRUP          : MAT_LIQUID,
     FIXPOS_ORACLE_FAIL : MAT_LIQUID,
     PEANUT_BUTTER  : MAT_LIQUID,
@@ -209,7 +206,6 @@ COLOR = {
     FT_SHEAR_THIN : (0.2, 0.75, 0.45, 0.9),
     FT_SHEAR_THICK : (0.65, 0.45, 0.9, 0.9),
     GLYCEROL       : (0.65, 0.85, 0.95, 0.85),
-    MAYONNAISE     : (0.98, 0.92, 0.55, 1.0),
     SYRUP          : (0.75, 0.30, 0.05, 0.85),
     FIXPOS_ORACLE_FAIL : (0.1, 0.8, 0.3, 1.0),
     PEANUT_BUTTER  : (0.72, 0.42, 0.16, 1.0),
@@ -298,7 +294,6 @@ MU = {
     FT_SHEAR_THIN : 10.0,         # 中高稠度，突出 n<1
     FT_SHEAR_THICK : 0.31622776,  # 中值粘度，突出 n>1
     GLYCEROL       : 1.4,       # 甘油约 1.4 Pa·s，近似牛顿流体
-    MAYONNAISE     : 30.0,      # 蛋黄酱的 HB 等效稠度
     SYRUP          : 8.0,       # 浓糖浆的代表性黏度（配方/温度相关）
     FIXPOS_ORACLE_FAIL : 0.0055116741,
     PEANUT_BUTTER  : 25.0,      # 代表性 HB 稠度；实际值随配方和温度变化
@@ -347,7 +342,6 @@ LAMDA = {
     FT_SHEAR_THIN : 1.0e5,
     FT_SHEAR_THICK : 1.0e5,
     GLYCEROL       : 1.0e5,
-    MAYONNAISE     : 1.0e5,
     SYRUP          : 1.0e5,
     FIXPOS_ORACLE_FAIL : 1.0e5,
     PEANUT_BUTTER  : 1.0e5,
@@ -394,7 +388,6 @@ E = {
     FT_SHEAR_THIN : 2.0e5,
     FT_SHEAR_THICK : 2.0e5,
     GLYCEROL       : 2.0e5,
-    MAYONNAISE     : 2.0e5,
     SYRUP          : 2.0e5,
     FIXPOS_ORACLE_FAIL : 2.0e5,
     PEANUT_BUTTER  : 2.0e5,
@@ -442,7 +435,6 @@ NU = {
     FT_SHEAR_THIN : 0.45,
     FT_SHEAR_THICK : 0.45,
     GLYCEROL       : 0.45,
-    MAYONNAISE     : 0.45,
     SYRUP          : 0.45,
     FIXPOS_ORACLE_FAIL : 0.45,
     PEANUT_BUTTER  : 0.45,
@@ -487,7 +479,6 @@ RHO = {
     FT_SHEAR_THIN : 1500.0,
     FT_SHEAR_THICK : 1500.0,
     GLYCEROL       : 1260.0,
-    MAYONNAISE     : 1050.0,
     SYRUP          : 1350.0,
     FIXPOS_ORACLE_FAIL : 1008.43317,
     PEANUT_BUTTER  : 1100.0,    # 奶油型花生酱的代表性密度
@@ -536,7 +527,6 @@ YIELD_STRESS = {
     FT_SHEAR_THIN : 100.0,
     FT_SHEAR_THICK : 0.0,
     GLYCEROL       : 0.0,
-    MAYONNAISE     : 45.0,
     SYRUP          : 0.0,
     FIXPOS_ORACLE_FAIL : 100.587051,
     PEANUT_BUTTER  : 40.0,      # 代表性屈服应力；实际值随配方变化
@@ -583,7 +573,6 @@ FLOW_INDEX = {
     FT_SHEAR_THIN : 0.5,
     FT_SHEAR_THICK : 1.1,
     GLYCEROL       : 1.0,
-    MAYONNAISE     : 0.5,    # 范围兼容的代表性 HB 等效值，不是配方唯一真值
     SYRUP          : 1.0,
     FIXPOS_ORACLE_FAIL : 0.385276824,
     PEANUT_BUTTER  : 0.45,      # 强剪切变稀的代表性流动指数
@@ -617,12 +606,12 @@ for _mat, (_name, _color) in _MEASURED_NEW.items():
     NU[_mat] = NU[WATER]
 del _mat, _name, _color
 
-# 符号名 -> 材料 ID，供命令行 --material 选择论文的 11 种实测材料
+# 符号名 -> 材料 ID，供命令行 --material 选择论文的 10 种实测材料
 LIQUID_BY_SYMBOL = {
     "WATER": WATER, "GLYCEROL_WATER_85": GLYCEROL_WATER_85, "HONEY": HONEY, "GLUCOSE_SYRUP": GLUCOSE_SYRUP,
     "XANTHAN_0P1": XANTHAN_0P1, "XANTHAN_0P5": XANTHAN_0P5, "CARBOPOL_0P1": CARBOPOL_0P1,
     "HAND_SANITIZER_GEL": HAND_SANITIZER_GEL, "KETCHUP": KETCHUP,
-    "MAYONNAISE": MAYONNAISE, "WHEAT_STARCH_35": WHEAT_STARCH_35,
+    "WHEAT_STARCH_35": WHEAT_STARCH_35,
 }
 
 # SLIP_LENGTH: 容器壁 Navier 滑移长度 λ (m)，倒料探针反推。指定 --material 且 sampling_method=fixed

@@ -4,7 +4,7 @@ Labels: by the omission cost alone (cost within 2 pp plus its 95% confidence hal
 (below_floor) but not applied on the robot. Robustness check: the same label with the material left in the source cup
 added to the collected fraction of each policy (residue_check).
 
-Usage: python real_results_mstar.py grid128_lambda bracket_lambda_0 mayonnaise_grid96   (writes $RHEO_OUT/judgments/)
+Usage: python real_results_mstar.py grid128_lambda bracket_lambda_0   (writes $RHEO_OUT/judgments/)
 """
 import csv
 import json
@@ -31,7 +31,7 @@ MATERIALS = {
     'honey': ('Honey', 'HONEY'), 'glucose_syrup': ('Glucose syrup', 'GLUCOSE_SYRUP'),
     'xanthan_0p1': ('Xanthan 0.1 wt%', 'XANTHAN_0P1'), 'xanthan_0p5': ('Xanthan 0.5 wt%', 'XANTHAN_0P5'),
     'carbopol_0p1': ('Carbopol about 0.1 wt%', 'CARBOPOL_0P1'), 'hand_sanitizer_gel': ('Hand-sanitizer gel', 'HAND_SANITIZER_GEL'),
-    'ketchup': ('Tomato ketchup', 'KETCHUP'), 'mayonnaise': ('Mayonnaise', 'MAYONNAISE'), 'wheat_starch_35': ('Wheat starch suspension 35 wt%', 'WHEAT_STARCH_35')}
+    'ketchup': ('Tomato ketchup', 'KETCHUP'), 'wheat_starch_35': ('Wheat starch suspension 35 wt%', 'WHEAT_STARCH_35')}
 TASK_SIM = dict(pouring='pouring', transporting='transport')
 
 

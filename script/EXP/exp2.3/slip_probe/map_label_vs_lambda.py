@@ -13,7 +13,7 @@ from rheo.calibrated_params import MEASURED_MATERIALS as M
 GRID=int(sys.argv[1]) if len(sys.argv)>1 else 128
 O=str(DATA/f'01_materials/slip_probe_simulation_grid{GRID}' if GRID==128 else DATA/f'01_materials/slip_probe_simulation_grid{GRID}_contrast')
 import os
-keys={'water':'WATER','glycerol_water_85':'GLYCEROL_WATER_85','xanthan_0p1':'XANTHAN_0P1','xanthan_0p5':'XANTHAN_0P5','wheat_starch_35':'WHEAT_STARCH_35','honey':'HONEY','glucose_syrup':'GLUCOSE_SYRUP','ketchup':'KETCHUP','mayonnaise':'MAYONNAISE','carbopol_0p1':'CARBOPOL_0P1','hand_sanitizer_gel':'HAND_SANITIZER_GEL'}
+keys={'water':'WATER','glycerol_water_85':'GLYCEROL_WATER_85','xanthan_0p1':'XANTHAN_0P1','xanthan_0p5':'XANTHAN_0P5','wheat_starch_35':'WHEAT_STARCH_35','honey':'HONEY','glucose_syrup':'GLUCOSE_SYRUP','ketchup':'KETCHUP','carbopol_0p1':'CARBOPOL_0P1','hand_sanitizer_gel':'HAND_SANITIZER_GEL'}
 lam=np.linspace(0,.1,1001)
 out={}
 for task in ['pouring','transporting']:

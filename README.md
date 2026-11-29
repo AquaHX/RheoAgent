@@ -1,11 +1,12 @@
 # RheoAgent
 
-**Interaction-dependent tolerance to omitting material descriptions in rheological manipulation**
+**Robot–material interaction determines which rheological fluids require a material description**
 
 Code for the simulations, policy training, evaluations and analyses of the paper. A robot pours and transports
 non-Newtonian materials. Two policies with the same sensing are compared: one is given the material description
 (Herschel–Bulkley consistency *K*, yield stress *τ<sub>y</sub>*, flow index *n*, density *ρ* and wall-slip length
-*λ*), the other is not. Whether the description can be omitted depends on the interaction, not on the material alone.
+*λ*), the other is not. Which fluids need the description depends on the robot–material interaction, not on the
+material alone.
 
 <table align="center">
   <tr>
@@ -43,12 +44,13 @@ and water in transporting but not in pouring.
 
 ### Tolerance maps
 
-For each task, a tolerance map fitted to simulated paired evaluations labels every description (*K*, *τ<sub>y</sub>*,
-*n*, *ρ*, *λ*) as tolerant when both policies reach a 95% quality floor and the material-agnostic policy is within
-2 pp of the full-description policy. Projected onto consistency and yield stress, the two maps disagree over a fifth
-of the plane, and the published property ranges of 37 everyday materials (boxes and bars) fall on either side of the
-boundaries. The maps turn these ranges into a per-task decision: omit the description, calibrate, or first measure
-the properties that decide it (`analysis/`, Results 2.3).
+A condition is tolerant when its omission cost, the full-description minus the material-agnostic quality, stays within
+2 pp. For each task, a tolerance map fitted to simulated paired evaluations predicts this label for every description
+(*K*, *τ<sub>y</sub>*, *n*, *ρ*, *λ*); as a conservative choice for deployment, it also requires both predicted qualities
+to reach 95%. Projected onto consistency and yield stress, the two maps disagree over a fifth of the plane, and the
+published property ranges of 36 everyday materials (boxes, crosses and bars; the 10 tested on the robot are numbered) fall on
+either side of the boundaries. The maps turn these ranges into a per-task decision: omit the description, calibrate,
+or first measure the properties that decide it (`analysis/`, Results, *Deciding when to calibrate*).
 
 <p align="center"><img src="docs/media/tolerance_map.png" width="860"/></p>
 
@@ -63,10 +65,10 @@ material, Navier wall slip and a UR robot effector. Each task runs hundreds of m
 | `source/rheo_env` | `Pouring-v0` and `Transport-v0` (gymnasium), PPO configuration, domain randomization |
 | `source/rheo_asset` | Meshes, signed distance fields and initial particle states of the two tasks |
 | `script/RL/ppo` | Policy training (`train.py`) and closed-loop evaluation (`play.py`) |
-| `script/EXP/exp2.1` | Results 2.1: paired evaluation of five controller pairs on 1,792 material conditions |
-| `script/EXP/exp2.2` | Results 2.2: fixed-motion and partner replays |
-| `script/EXP/exp2.3` | Results 2.3: simulated map panels, slip probe, simulations at the measured descriptions |
-| `analysis` | Results 2.3: tolerance maps, published ranges, calibration plans, physical-test judgments |
+| `script/EXP/exp2.1` | *Nonuniform tolerance*: paired evaluation of five controller pairs on 1,792 material conditions |
+| `script/EXP/exp2.2` | *Nonuniform tolerance* and *Interaction-dependent control relevance*: fixed-motion and partner replays |
+| `script/EXP/exp2.3` | *Validation on a real robot*: slip probe and simulations at the measured descriptions; *Deciding when to calibrate*: simulated map panels |
+| `analysis` | *Validation on a real robot*: robot judgments (Table 1); *Deciding when to calibrate*: tolerance maps, published ranges, calibration plans |
 | `link_data.sh` | Links the data package into the folders the scripts read |
 
 ## Install
@@ -82,7 +84,7 @@ pip install -e .
 ## Data
 
 The trained policies, simulation outputs, rheometry, physical-trial records and literature lookup are in the data
-package on Dryad (see the Data availability statement of the paper). Unpack `data_core.zip`, then:
+package on Dryad, [doi:10.5061/dryad.15dv41pd1](https://doi.org/10.5061/dryad.15dv41pd1). Unpack `data_core.zip`, then:
 
 ```bash
 bash link_data.sh /path/to/data_core
@@ -124,18 +126,19 @@ reruns the simulations. Level 3 retrains the policies.
 ### 1. Numbers from the released outputs (CPU, minutes)
 
 ```bash
-# Results 2.2: fixed-motion (E1, E3, E4) and partner (E2) replays
+# Fixed-motion (E1, E3, E4) and partner (E2) replays
 python script/EXP/exp2.2/replay_pouring/analysis/analyze_E1_E2.py
 python script/EXP/exp2.2/replay_pouring/analysis/analyze_E3_E4.py
 
-# Results 2.3: published ranges of the lookup materials, calibration plans, single-property plans
+# Deciding when to calibrate: published ranges of the 36 lookup materials, calibration plans, single-property plans (Fig. 7)
 python analysis/deploy_lookup.py
 python analysis/deploy_plans_v2.py
 python analysis/deploy_property_plans.py
 python analysis/report_2_3_numbers.py
 
-# Results 2.3, robot: labels, plan outcomes and decision rules (Table 1)
-python analysis/real_results_mstar.py grid128_lambda bracket_lambda_0 mayonnaise_grid96
+# Validation on a real robot: trials, plan decisions and decision rules, then the 2-pp labels and plan outcomes (Table 1)
+python analysis/real_results_mstar.py grid128_lambda bracket_lambda_0
+python analysis/robot_judgments_2pp.py
 ```
 
 The outputs, written to `$RHEO_OUT`, equal these files of the data package:
@@ -144,9 +147,12 @@ The outputs, written to `$RHEO_OUT`, equal these files of the data package:
 |---|---|
 | `E1_E2_results.json`, `E3_E4_results.json` | `03_results_2.1_2.2/replays_fixed_motion_E0_E4/analysis/` |
 | `plans.json`, `report_2_3_numbers.json` | `04_maps_2.3/frozen_maps_and_plans/` |
-| `judgments/real_results.json`, `judgments/numbers.json` | `05_robot_tests/judgments/` |
+| `judgments/real_results.json`, `judgments/numbers.json`, `judgments/judgments_2pp.csv`, `judgments/summary_2pp.json` | `05_robot_tests/judgments/` |
 
-The statistics of Results 2.1 (quality, omission cost, Sobol indices, regional summaries) are released in
+In `real_results.json` the `label` fields follow an earlier interval rule; the labels and plan outcomes reported in
+the paper are those of `judgments_2pp.csv` (tolerant when the mean omission cost is at most 2 pp).
+
+The statistics of *Nonuniform tolerance* and *Interaction-dependent control relevance* (quality, omission cost, Sobol indices, regional summaries) are released in
 `03_results_2.1_2.2/*/analysis` and `03_results_2.1_2.2/transport_statistics`. Level 2 regenerates them.
 
 ### 2. Simulations (GPU, hours)
@@ -154,7 +160,7 @@ The statistics of Results 2.1 (quality, omission cost, Sobol indices, regional s
 Parallel reductions in the fluid solver are not bitwise deterministic on the GPU. Pouring reruns reproduce the
 released qualities exactly; transporting reruns agree within the spread of repeated runs (about 0.6 pp).
 
-**Results 2.1, pouring.** Five controller pairs on the 1,792-condition Saltelli panel:
+***Nonuniform tolerance*, pouring.** Five controller pairs on the 1,792-condition Saltelli panel:
 
 ```bash
 U=outputs/exp2.1/pouring_unified1792_5seed          # linked to the data package by link_data.sh
@@ -168,7 +174,7 @@ done
 With `--limit 8` the run stops after the first eight conditions. They match `analysis/paired_quality.csv` of the
 data package.
 
-**Results 2.1, transporting.** Route-10 pairs of seeds 42, 43 and 45, then the paired statistics:
+***Nonuniform tolerance*, transporting.** Route-10 pairs of seeds 42, 43 and 45, then the paired statistics:
 
 ```bash
 export RUN_DIR=$PWD/outputs/rerun/transport && mkdir -p $RUN_DIR/seed{42,43,45}
@@ -178,7 +184,7 @@ python script/EXP/exp2.1/transport_route10/launch.py     # run_seed.py for each 
 
 Seeds 44 and 46 run the same way from `03_results_2.1_2.2/transport_route10_pairs_seeds44_46`.
 
-**Results 2.2, replays.** Pouring (E0 rerun control, E1 nominal motion, E2 partner) and transporting (fidelity,
+**Replays.** Pouring (E0 rerun control, E1 nominal motion, E2 partner) and transporting (fidelity,
 partner, fixed motions):
 
 ```bash
@@ -187,7 +193,7 @@ python script/EXP/exp2.2/replay_route10/make_jobs.py
 python script/EXP/exp2.2/replay_route10/run_replay_queue.py
 ```
 
-**Results 2.3, tolerance maps.** The simulated panels are in `04_maps_2.3/simulated_panels/panels`. Transporting
+***Deciding when to calibrate*, tolerance maps.** The simulated panels are in `04_maps_2.3/simulated_panels/panels`. Transporting
 panels use the seed-43 pair, pouring panels the seed-42 pair, both with 256 lanes:
 
 ```bash
@@ -207,9 +213,9 @@ export RHEO_MAPS=$PWD/outputs/maps
 for stage in develop calibrate freeze confirm; do python analysis/deploy_maps_v2.py $stage --task transporting; done
 ```
 
-**Results 2.3, slip probe and measured descriptions.** The constant-rate pouring probe on the 1/128-m grid, the fit
+***Validation on a real robot*, slip probe and measured descriptions.** The constant-rate pouring probe on the 1/128-m grid, the fit
 of the slip length to the robot readouts, and closed-loop simulations of both policies at the measured description of
-each of the 11 tested materials (`source/rheo/calibrated_params.py`):
+each of the 10 tested materials (`source/rheo/calibrated_params.py`):
 
 ```bash
 python script/EXP/exp2.3/slip_probe/run_probe_grid64.py --grid 128 --j-bounds 0.5 2
@@ -251,7 +257,7 @@ section of the pouring configuration.
 
 ```bibtex
 @article{zhang2026rheoagent,
-  title  = {Interaction-dependent tolerance to omitting material descriptions in rheological manipulation},
+  title  = {Robot--material interaction determines which rheological fluids require a material description},
   author = {Zhang, Haixu and Zhang, Bo and Huang, Hongxue and Zhang, Danyang and Lin, Gengbiao and Lai, Wenqiang and
             Zhang, Chi and Liu, Hangxin and Lam, Tin Lun and Huang, Hu and Chen, Xi and Gao, Yuan},
   year   = {2026},

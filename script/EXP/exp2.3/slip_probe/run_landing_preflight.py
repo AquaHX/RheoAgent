@@ -17,7 +17,7 @@ import numpy as np
 from probe_common import load_material_defaults
 
 DEFAULT_MATERIALS = [
-    'water', 'honey', 'ketchup', 'mayonnaise', 'glucose-syrup', 'hand-sanitizer-gel',
+    'water', 'honey', 'ketchup', 'glucose-syrup', 'hand-sanitizer-gel',
     'carbopol-0.1wt', 'xanthan-0.5wt', 'glycerol-water-85wt',
 ]
 

@@ -11,7 +11,7 @@ setup(
     name="rheo",
     version="1.0.0",
     author="RheoAgent Team",
-    description="RheoAgent - 基于 MPM 的流体仿真与强化学习框架",
+    description="RheoAgent: MPM simulation and policies for robot manipulation of rheological fluids",
     long_description=open("README.md").read(),
     long_description_content_type="text/markdown",
     url="https://github.com/rheo/rheo",

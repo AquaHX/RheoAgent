@@ -39,7 +39,6 @@ MATERIALS = {
     'carbopol_0p1': ('carbopol-0.1wt', 7.85, 50., ['IMG_5812', 'IMG_5813', 'IMG_5814'], 219.4011111111111, [0, 0, 0]),
     'hand_sanitizer_gel': ('hand-sanitizer-gel', 9.6, 50., ['IMG_5817', 'IMG_5818', 'IMG_5819'], 213.19571428571427, [0, 13.5, 0]),
     'ketchup': ('ketchup', 8.5, 40., ['IMG_4606', 'IMG_4607', 'IMG_4608'], 244.39555555555557, [0, 0, 0]),
-    'mayonnaise': ('mayonnaise', 8.5, 85., ['IMG_4615', 'IMG_4616', 'IMG_4617'], 186.89452210127, [0, 0, 0]),
     'wheat_starch_35': ('wheat-starch-35wt', 7.85, 25., ['IMG_5912', 'IMG_5913', 'IMG_5914'], 243.07536, [0, 0, 0]),
 }
 PAPER_EXCLUDED = ()

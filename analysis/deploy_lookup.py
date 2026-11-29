@@ -31,7 +31,6 @@ MATERIALS = {
     'Carbopol 0.2-0.3 wt%': ('Carbopol gel', r'2\.2 g/L|3 g/L', False),
     'Carbopol 0.6 wt%': ('Carbopol gel', r'6 g/L', False),
     'Tomato ketchup': ('Tomato ketchup', r'^commercial', False),
-    'Mayonnaise': ('Mayonnaise', r'^commercial', False),
     'Hand-sanitizer gel': ('Hand-sanitizer gel', r'^commercial', False),
     'Hair gel': ('Hair gel', None, False),
     'Shampoo': ('Shampoo', None, False),

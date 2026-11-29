@@ -54,7 +54,7 @@ def main():
             continue
         grid = int(str(OUT.name).rsplit('grid', 1)[1])
         src = OUT
-        # 番茄酱、洗手凝胶、蛋黄酱的仿真限制液体体积比 J ∈ [0.5, 2]（否则 1/128 m 上数值发散）
+        # 番茄酱、洗手凝胶的仿真限制液体体积比 J ∈ [0.5, 2]（否则 1/128 m 上数值发散）
         j_bounds = json.loads((src/key/'metadata.json').read_text()).get('mpm_liquid_j_bounds')
         full = json.loads((src/'fit_likelihood'/f'{key}.json').read_text())
         early = json.loads((src/'fit_likelihood_early'/f'{key}.json').read_text())
